@@ -78,7 +78,7 @@ workflows:
           filters:
             branches:
               only:
-                - master
+                - main
     jobs:
       - create-db:
           context: org-global
@@ -94,6 +94,7 @@ workflows:
           filters:
             branches:
               only:
+                - main
                 - master
                 - /preview\/.*/
   build_and_push:
@@ -108,5 +109,6 @@ workflows:
           filters:
             branches:
               only:
+                - main
                 - master
                 - /preview\/.*/
