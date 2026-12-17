@@ -45,6 +45,9 @@ jobs:
             /usr/local/bin/trivy-check
   build-and-push:
     parameters:
+      scheduled:
+        type: boolean
+        default: false
       ruby_version:
         type: string
       node_major:
@@ -57,12 +60,25 @@ jobs:
       REGISTRY_URL: library/ruby
       DOCKER_REGISTRY: 'harbor.libraries.psu.edu'
     steps:
+      - when:
+          condition: << parameters.scheduled >>
+          steps:
+            - run:
+                name: "Skip alternate weeks"
+                command: |
+                  if [ $(( $(date -u +%s) / 604800 % 2 )) -ne 0 ]; then
+                    echo "Skipping this week; scheduled builds run every two weeks."
+                    circleci-agent step halt
+                  fi
       - setup_remote_docker
       - checkout
       - run:
           name: "build and push"
           command: |
             export BUILD_ARGS="--build-arg RUBY_VERSION=<< parameters.ruby_version >> --build-arg NODE_MAJOR=<< parameters.node_major >> --build-arg YARN_VERSION=<< parameters.yarn_version >>"
+            if [ "<< parameters.scheduled >>" = "true" ]; then
+              export BUILD_ARGS="$BUILD_ARGS --pull --no-cache"
+            fi
             export REGISTRY_IMAGE=$REGISTRY_URL-<< parameters.ruby_version >>-node-<< parameters.node_major >>-yarn-<< parameters.yarn_version >>
             export IMAGE_TAG="$(date +%Y%m%d),latest"
             /usr/local/bin/build-and-push
@@ -112,3 +128,21 @@ workflows:
                 - main
                 - master
                 - /preview\/.*/
+  scheduled_build_and_push:
+    triggers:
+      - schedule:
+          # Weekly trigger; the job skips alternate weeks to maintain a 14-day interval.
+          cron: '15 4 * * 0'
+          filters:
+            branches:
+              only:
+                - main
+    jobs:
+      - build-and-push:
+          scheduled: true
+          context: org-global
+          matrix:
+            parameters:
+              node_major: ['22']
+              ruby_version: ['3.4.11']
+              yarn_version: ['1.22.22', '4.18.1']
