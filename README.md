@@ -12,6 +12,12 @@ Specific versions
 - Commit, push and let CI build and publish.
 
 # Otherwise
-If goal is to update packages and nothing else changes:
-- Rerun the last CircleCI pipeline from the project UI to rebuild and publish the image.
+CircleCI rebuilds and publishes both image variants from `main` to Harbor every two
+weeks on Sunday at 04:15 UTC, pulling the latest base image and rebuilding without
+cached layers. The workflow triggers weekly but skips alternate weeks. Trivy
+separately scans the published images every two months and may rebuild them if
+fixable OS vulnerabilities are found. These workflows do not create Git commits.
+
+To rebuild sooner, rerun a non-scheduled build-and-push workflow from the CircleCI
+project UI.
 
